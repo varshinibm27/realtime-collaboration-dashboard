@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Enterprise Real-Time Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f4f6f9; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        h2 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        #connection-status { font-weight: bold; }
+        .connected { color: #27ae60; }
+        .disconnected { color: #c0392b; }
+        .user-section, .input-group { display: flex; margin: 15px 0; gap: 10px; }
+        input { flex: 1; padding: 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 15px; }
+        button { padding: 12px 24px; background-color: #2ecc71; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 15px; font-weight: bold; }
+        button:hover { background-color: #27ae60; }
+        #broadcast-btn { background-color: #3498db; }
+        #broadcast-btn:hover { background-color: #2980b9; }
+        #task-list { border: 1px solid #eee; padding: 0; min-height: 120px; list-style-type: none; border-radius: 4px; max-height: 300px; overflow-y: auto; }
+        li { padding: 12px; margin-bottom: 8px; background-color: #fcfcfc; border-left: 4px solid #3498db; border-radius: 0 4px 4px 0; font-size: 15px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>📋 Persistent Collaboration Dashboard</h2>
+        <p>Network Status: <span id="connection-status" class="disconnected">Connecting...</span></p>
+
+        <div class="user-section">
+            <input type="text" id="username-input" placeholder="Set your Username..." value="Guest User" />
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="task-input" placeholder="Enter a task broadcast..." />
+            <button id="broadcast-btn" onclick="sendTask()">Broadcast</button>
+        </div>
+
+        <h3>Active Broadcasts (Saved to DB)</h3>
+        <ul id="task-list"></ul>
+    </div>
+
+    <script>
+        const socket = new WebSocket('ws://localhost:8080/task-ws');
+        const taskList = document.getElementById('task-list');
+        const statusSpan = document.getElementById('connection-status');
+
+        socket.addEventListener('open', () => {
+            statusSpan.textContent = 'Connected';
+            statusSpan.className = 'connected';
+        });
+
+        socket.addEventListener('message', (event) => {
+            const li = document.createElement('li');
+            li.textContent = event.data;
+            taskList.appendChild(li);
+            taskList.scrollTop = taskList.scrollHeight; // Auto-scroll to latest
+        });
+
+        socket.addEventListener('close', () => {
+            statusSpan.textContent = 'Disconnected';
+            statusSpan.className = 'disconnected';
+        });
+
+        function sendTask() {
+            const userInput = document.getElementById('username-input');
+            const taskInput = document.getElementById('task-input');
+            
+            const username = userInput.value.trim() || "Anonymous";
+            const content = taskInput.value.trim();
+
+            if (content !== "") {
+                // Pack details using custom separator protocol
+                socket.send(username + "|" + content);
+                taskInput.value = '';
+            }
+        }
+    </script>
+</body>
+</html>
